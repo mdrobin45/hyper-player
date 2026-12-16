@@ -1,6 +1,7 @@
 name: hyper-player
+title: Hyper Player
 base: core24
-version: "0.3.0"
+version: "1.0.0"
 summary: Play your videos and music
 description: |
   An easy to use player for both videos and music.
@@ -13,7 +14,11 @@ description: |
   - A mini player, media keys and desktop media controls
 icon: data/io.github.mdrobin45.HyperPlayer.svg
 license: GPL-3.0-only
-grade: devel
+website: https://github.com/mdrobin45/hyper-player
+source-code: https://github.com/mdrobin45/hyper-player
+issues: https://github.com/mdrobin45/hyper-player/issues
+contact: https://github.com/mdrobin45/hyper-player/issues
+grade: stable
 confinement: strict
 platforms:
   amd64:

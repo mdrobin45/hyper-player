@@ -17,5 +17,38 @@
     </ul>
   </description>
   <launchable type="desktop-id">io.github.mdrobin45.HyperPlayer.desktop</launchable>
+  <developer id="io.github.mdrobin45">
+    <name>Robin Rana</name>
+  </developer>
+  <url type="homepage">https://github.com/mdrobin45/hyper-player</url>
+  <url type="vcs-browser">https://github.com/mdrobin45/hyper-player</url>
+  <url type="bugtracker">https://github.com/mdrobin45/hyper-player/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/mdrobin45/hyper-player/main/data/screenshots/library.png</image>
+      <caption>Your videos in one place</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mdrobin45/hyper-player/main/data/screenshots/video.png</image>
+      <caption>Preview pictures on the seek bar</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mdrobin45/hyper-player/main/data/screenshots/albums.png</image>
+      <caption>Albums with their covers</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mdrobin45/hyper-player/main/data/screenshots/music.png</image>
+      <caption>Music with the queue</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mdrobin45/hyper-player/main/data/screenshots/equalizer.png</image>
+      <caption>Ten-band equalizer</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0" date="2026-12-16">
+      <description><p>First release.</p></description>
+    </release>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>

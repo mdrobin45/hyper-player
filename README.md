@@ -41,7 +41,7 @@ snapcraft pack
 ```
 
 ```bash
-sudo snap install --dangerous ./hyper-player_0.3.0_amd64.snap
+sudo snap install --dangerous ./hyper-player_1.0.0_amd64.snap
 ```
 
 To play files from USB drives, the Snap needs one extra permission:

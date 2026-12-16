@@ -9,7 +9,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, APP_NAME, VERSION  # noqa: E402
+from . import APP_ID, APP_NAME, AUTHOR, VERSION, WEBSITE  # noqa: E402
 
 
 class App(Adw.Application):
@@ -49,6 +49,9 @@ class App(Adw.Application):
             application_name=APP_NAME,
             application_icon=APP_ID,
             version=VERSION,
+            developer_name=AUTHOR,
+            website=WEBSITE,
+            issue_url=f"{WEBSITE}/issues",
             license_type=Gtk.License.GPL_3_0,
         ).present(self.props.active_window)
 

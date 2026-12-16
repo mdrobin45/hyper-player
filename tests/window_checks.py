@@ -102,6 +102,7 @@ def first_start(window):
     yield 1500
     check("song plays", window.page == "music" and player.playing, window.page)
     check("song title", window.track_title == "Blue 1", window.track_title)
+    check("cover next to the song", window.cover_path is not None)
     check("queue", len(queue) == 3 and window.split.get_show_sidebar(), len(queue))
     window.next()
     yield 1000

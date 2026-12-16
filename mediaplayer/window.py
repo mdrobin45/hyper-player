@@ -59,6 +59,7 @@ class PlayerWindow(Adw.ApplicationWindow):
         self._pointer = None
         self._updating = False  # widgets are being set from engine values
         self.cover_path = None
+        self._cover_wanted = False
         self._cover_count = 0
         # In the cache, not /tmp: a Snap's /tmp is private, and the desktop's
         # media controls have to read the cover too.
@@ -550,6 +551,7 @@ class PlayerWindow(Adw.ApplicationWindow):
         path = self.playlist.current
         start = self.store.position(path)
         self.cover_path = None
+        self._cover_wanted = False
         self._mark_current()
         self.engine.load(path, start)
         if start:
@@ -600,7 +602,13 @@ class PlayerWindow(Adw.ApplicationWindow):
             self.browsing = False
         self._set_mode("video" if self.engine.has_video else "music")
         self.cover_stack.set_visible_child_name("none")
-        if self.mode == "music" and self.engine.has_cover:
+        self._cover_wanted = True
+        self._look_for_cover()
+
+    def _look_for_cover(self):
+        """Pictures next to the song are found a moment after it has loaded."""
+        if self._cover_wanted and self.mode == "music" and self.engine.has_cover:
+            self._cover_wanted = False
             GLib.timeout_add(150, self._load_cover, self.playlist.current, 10)
 
     def _load_cover(self, path, attempts):
@@ -673,6 +681,7 @@ class PlayerWindow(Adw.ApplicationWindow):
             self._show_title()
         elif name in ("track-list", "speed"):
             self._show_tracks()
+            self._look_for_cover()
         self._updating = False
 
     def _show_play_state(self):
