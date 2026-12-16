@@ -11,12 +11,15 @@ from .equalizer import Equalizer
 from .library_page import LibraryPage
 from .mpris import MediaControls
 from .playlist import Playlist
+from .spectrum import CoverFrame, Spectrum, animations_enabled
 from .thumbnails import SeekPreview
 from .widgets import icon_button
 
 HIDE_CONTROLS_AFTER = 2500  # milliseconds
 SAVE_POSITION_EVERY = 10  # seconds
-COVER_SIZE = 240
+SMALLEST_COVER, LARGEST_COVER = 150, 320
+AROUND_COVER = 410  # height of everything above and below the cover
+BARS_EVERY = 50  # milliseconds between moves of the bars around the cover
 SUBTITLES_LOW = 100  # percent of the height, at the bottom edge
 SUBTITLES_RAISED = 82  # clear of the controls
 SPEEDS = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
@@ -27,7 +30,7 @@ REPEAT_LOOK = {
 }
 MINI_VIDEO_WIDTH = 420
 MINI_MUSIC_SIZE = (420, 210)
-MINI_COVER_SIZE = 72
+MINI_COVER_SIZE = 64
 PREVIEW_WIDTH, PREVIEW_HEIGHT = 176, 99
 PREVIEW_STEPS = 200  # pictures along the whole seek bar
 
@@ -37,11 +40,12 @@ class PlayerWindow(Adw.ApplicationWindow):
         super().__init__(
             application=app,
             title=APP_NAME,
-            default_width=1000,
-            default_height=640,
+            default_width=1100,
+            default_height=720,
             width_request=420,
             height_request=500,
         )
+        self.add_css_class("player")
         self.store = store
         self.playlist = Playlist()
         self.engine = Engine(volume=store.get("volume", 80.0))
@@ -67,6 +71,10 @@ class PlayerWindow(Adw.ApplicationWindow):
             GLib.get_user_cache_dir(), "hyper-player", "covers"
         )
         self._clear_covers()
+        self._spectrum = Spectrum(
+            os.path.join(GLib.get_user_cache_dir(), "hyper-player", "spectrum")
+        )
+        self._bars_timer = 0
 
         self._load_css()
         self._add_actions()
@@ -138,14 +146,23 @@ class PlayerWindow(Adw.ApplicationWindow):
         )
         self.pages.add_named(self.library, "library")
         self.pages.add_named(self._build_music_page(), "music")
-        self.pages.add_css_class("background")
+        self.library.tabs.connect("notify::visible-child-name", lambda *_: self._show_tone())
+        self.backdrop = Adw.Bin(child=self.pages, css_classes=["backdrop"])
         stage = Gtk.Overlay(child=self.video)
-        stage.add_overlay(self.pages)
+        stage.add_overlay(self.backdrop)
         stage.add_overlay(self._build_preview())
 
         self.header = self._build_header()
         self.controls = self._build_controls()
-        self.view = Adw.ToolbarView(content=stage)
+        # The background continues behind the bars, but the pages stay between them.
+        self.view = Adw.ToolbarView(
+            content=stage,
+            extend_content_to_top_edge=True,
+            extend_content_to_bottom_edge=True,
+        )
+        for bar in ("top-bar-height", "bottom-bar-height"):
+            # Announced in the middle of the layout, where margins must not change.
+            self.view.connect(f"notify::{bar}", lambda *_: GLib.idle_add(self._fit_pages))
         self.view.add_top_bar(self.header)
         self.view.add_bottom_bar(self.controls)
 
@@ -175,7 +192,15 @@ class PlayerWindow(Adw.ApplicationWindow):
     def _build_header(self):
         header = Adw.HeaderBar()
         self.title = Adw.WindowTitle(title=APP_NAME)
-        header.set_title_widget(self.title)
+        self.badge = Gtk.Image(
+            icon_name="media-playback-start-symbolic",
+            valign=Gtk.Align.CENTER,
+            css_classes=["app-badge"],
+        )
+        title = Gtk.Box()
+        title.append(self.badge)
+        title.append(self.title)
+        header.set_title_widget(title)
         self.library_button = icon_button(
             "view-app-grid-symbolic", "Library (B)", self.toggle_library, Gtk.ToggleButton
         )
@@ -208,21 +233,20 @@ class PlayerWindow(Adw.ApplicationWindow):
     def _build_music_page(self):
         self.cover = Gtk.Picture(
             content_fit=Gtk.ContentFit.COVER,
-            width_request=COVER_SIZE,
-            height_request=COVER_SIZE,
+            width_request=SMALLEST_COVER,
+            height_request=SMALLEST_COVER,
         )
         self.cover_icon = Gtk.Image(
-            icon_name="audio-x-generic-symbolic", pixel_size=COVER_SIZE // 2
+            icon_name="audio-x-generic-symbolic", pixel_size=SMALLEST_COVER // 2
         )
         self.cover_stack = Gtk.Stack(
             halign=Gtk.Align.CENTER,
             overflow=Gtk.Overflow.HIDDEN,
-            margin_bottom=16,
         )
         self.cover_stack.add_css_class("cover")
         self.cover_stack.add_named(self.cover_icon, "none")
         # Without the clamp, a large image would grow past the window.
-        self.cover_clamp = Adw.Clamp(child=self.cover, maximum_size=COVER_SIZE)
+        self.cover_clamp = Adw.Clamp(child=self.cover, maximum_size=SMALLEST_COVER)
         self.cover_stack.add_named(self.cover_clamp, "cover")
 
         def label(*styles):
@@ -235,8 +259,14 @@ class PlayerWindow(Adw.ApplicationWindow):
                 result.add_css_class(style)
             return result
 
-        self.song = label("title-1")
-        self.artist = label("title-4", "dim-label")
+        self.song = label("song")
+        self.artist = label("artist")
+        self.genre = label("genre", "caption")
+        self.genre.set_halign(Gtk.Align.CENTER)
+        self.genre.set_margin_top(6)
+        self.cover_frame = CoverFrame(
+            child=self.cover_stack, halign=Gtk.Align.CENTER, margin_bottom=20
+        )
         box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
             spacing=12,
@@ -249,7 +279,8 @@ class PlayerWindow(Adw.ApplicationWindow):
         )
         names.append(self.song)
         names.append(self.artist)
-        box.append(self.cover_stack)
+        names.append(self.genre)
+        box.append(self.cover_frame)
         box.append(names)
         self.music_box = box
         page = Adw.Bin(child=box)
@@ -345,28 +376,36 @@ class PlayerWindow(Adw.ApplicationWindow):
         controls.add_css_class("player-controls")
         controls.append(timeline)
         controls.append(
-            Gtk.CenterBox(start_widget=left, center_widget=middle, end_widget=right)
+            Gtk.CenterBox(
+                start_widget=left,
+                center_widget=middle,
+                end_widget=right,
+                css_classes=["control-row"],
+            )
         )
         return controls
 
     def _build_queue(self):
         self.queue = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.queue.add_css_class("navigation-sidebar")
+        self.queue.add_css_class("queue")
         self.queue.set_placeholder(
             Gtk.Label(label="Nothing queued yet", margin_top=48, css_classes=["dim-label"])
         )
         self.queue.connect("row-activated", lambda _l, row: self.play(row.get_index()))
-        header = Adw.HeaderBar(
-            title_widget=Adw.WindowTitle(title="Queue"),
-            centering_policy=Adw.CenteringPolicy.LOOSE,
+        self.queue_title = Gtk.Label(
+            label="Queue", xalign=0, hexpand=True, css_classes=["queue-title"]
         )
-        header.pack_start(
-            icon_button("list-add-symbolic", "Add files", self.choose_files)
-        )
-        header.pack_end(
+        add = icon_button("list-add-symbolic", "Add files", self.choose_files)
+        add.add_css_class("add")
+        header = Gtk.Box(spacing=8, css_classes=["queue-header"])
+        header.append(Gtk.Image(icon_name="view-list-symbolic"))
+        header.append(self.queue_title)
+        header.append(add)
+        header.append(
             icon_button("edit-clear-all-symbolic", "Clear the queue", self.clear_queue)
         )
         view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=self.queue, vexpand=True))
+        view.add_top_bar(Adw.HeaderBar(title_widget=Gtk.Box()))
         view.add_top_bar(header)
         return view
 
@@ -390,8 +429,10 @@ class PlayerWindow(Adw.ApplicationWindow):
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop.connect("drop", self._on_drop)
         self.add_controller(drop)
+        self.connect("realize", self._watch_height)
         self.connect("notify::fullscreened", self._on_fullscreened)
         self.connect("notify::suspended", lambda *_: self._apply_size(10))
+        self.connect("notify::suspended", lambda *_: self._move_bars_soon())
 
     # Opening
 
@@ -492,7 +533,7 @@ class PlayerWindow(Adw.ApplicationWindow):
     def _queue_row(self, path):
         icon = "audio-x-generic-symbolic" if files.is_audio(path) else "video-x-generic-symbolic"
         box = Gtk.Box(spacing=10)
-        box.append(Gtk.Image(icon_name=icon))
+        box.append(Gtk.Image(icon_name=icon, valign=Gtk.Align.CENTER, css_classes=["tile"]))
         box.append(
             Gtk.Label(
                 label=self.library.titles.get(path) or files.display_name(path),
@@ -503,6 +544,16 @@ class PlayerWindow(Adw.ApplicationWindow):
             )
         )
         row = Gtk.ListBoxRow(child=box)
+        length = self.library.lengths.get(path)
+        row.length = Gtk.Label(
+            label=files.format_time(length) if length else "",
+            css_classes=["numeric", "caption", "dim-label"],
+        )
+        row.playing = Gtk.Image(
+            icon_name="playing-symbolic", visible=False, css_classes=["playing"]
+        )
+        box.append(row.length)
+        box.append(row.playing)
         box.append(
             icon_button(
                 "window-close-symbolic",
@@ -515,11 +566,14 @@ class PlayerWindow(Adw.ApplicationWindow):
     def _mark_current(self):
         position = 0
         while (row := self.queue.get_row_at_index(position)) is not None:
-            if position == self.playlist.index:
+            current = position == self.playlist.index
+            if current:
                 row.add_css_class("current-item")
             else:
                 row.remove_css_class("current-item")
+            row.playing.set_visible(current)
             position += 1
+        self.queue_title.set_label(f"Queue ({position})" if position else "Queue")
         self.media.sync()
 
     def remove(self, position):
@@ -552,6 +606,7 @@ class PlayerWindow(Adw.ApplicationWindow):
         start = self.store.position(path)
         self.cover_path = None
         self._cover_wanted = False
+        self._spectrum.close()
         self._mark_current()
         self.engine.load(path, start)
         if start:
@@ -567,6 +622,7 @@ class PlayerWindow(Adw.ApplicationWindow):
 
     def _stop(self):
         self.engine.stop()
+        self._spectrum.close()
         self._set_mode("empty")
 
     def toggle_play(self):
@@ -602,6 +658,10 @@ class PlayerWindow(Adw.ApplicationWindow):
             self.browsing = False
         self._set_mode("video" if self.engine.has_video else "music")
         self.cover_stack.set_visible_child_name("none")
+        path = self.playlist.current
+        if self.mode == "music" and not files.is_stream(path):
+            self._spectrum.open(path)
+            self._move_bars_soon()
         self._cover_wanted = True
         self._look_for_cover()
 
@@ -670,6 +730,9 @@ class PlayerWindow(Adw.ApplicationWindow):
             self.seek.set_value(value or 0)
         elif name == "duration":
             self.seek.set_range(0, value or 1)
+            row = self.queue.get_row_at_index(self.playlist.index)
+            if value and row is not None:
+                row.length.set_label(files.format_time(value))
             self._show_length()
         elif name in ("pause", "idle-active"):
             self._show_play_state()
@@ -691,7 +754,11 @@ class PlayerWindow(Adw.ApplicationWindow):
         )
         self.play_button.set_tooltip_text("Pause (Space)" if playing else "Play (Space)")
         self._show_length()
-        keep_awake = playing and self.mode == "video"
+        self._move_bars_soon()
+        self._keep_awake(playing and self.mode == "video")
+        self._show_controls()
+
+    def _keep_awake(self, keep_awake):
         app = self.get_application()
         if keep_awake and not self._inhibit_cookie:
             self._inhibit_cookie = app.inhibit(
@@ -700,7 +767,6 @@ class PlayerWindow(Adw.ApplicationWindow):
         elif not keep_awake and self._inhibit_cookie:
             app.uninhibit(self._inhibit_cookie)
             self._inhibit_cookie = 0
-        self._show_controls()
 
     def _show_length(self):
         live = self.engine.live
@@ -729,17 +795,22 @@ class PlayerWindow(Adw.ApplicationWindow):
     def _show_title(self):
         path = self.playlist.current
         if path is None or self.mode == "empty":
+            self.badge.set_visible(True)
             self.title.set_title(APP_NAME)
             self.title.set_subtitle("")
             return
         title = self.track_title
         artist = self.engine.tag("artist")
         detail = " — ".join(filter(None, (artist, self.engine.tag("album"))))
+        self.badge.set_visible(False)
         self.title.set_title(title)
         self.title.set_subtitle(artist if self.mode == "music" else "")
         self.song.set_label(title)
         self.artist.set_label(detail)
         self.artist.set_visible(bool(detail))
+        genre = self.engine.tag("genre")
+        self.genre.set_label(genre)
+        self.genre.set_visible(bool(genre) and not self.mini)
 
     def _show_tracks(self):
         menu = Gio.Menu()
@@ -794,21 +865,56 @@ class PlayerWindow(Adw.ApplicationWindow):
         video = self.page == "video"
         if self.page == "library" and self.pages.get_visible_child_name() != "library":
             self.library.refresh_unfinished()
-        self.pages.set_visible(not video)
+        self.backdrop.set_visible(not video)
         if not video:
             self.pages.set_visible_child_name(self.page)
+        if self.page == "music":
+            self.backdrop.add_css_class("music")
+        else:
+            self.backdrop.remove_css_class("music")
+        self._fit_pages()
+        self._show_tone()
+        self._move_bars_soon()
         # Otherwise the hidden search box would keep catching the shortcut keys.
         self.set_focus(None)
         self.library_button.set_active(self.page == "library")
         self.library_button.set_sensitive(self.mode != "empty")
-        self.view.set_extend_content_to_top_edge(video)
-        self.view.set_extend_content_to_bottom_edge(video)
         for bar in (self.header, self.controls):
             if video:
                 bar.add_css_class("over-video")
             else:
                 bar.remove_css_class("over-video")
         self._show_controls()
+
+    def _fit_pages(self):
+        """Keep the library and music screens between the two bars."""
+        if self.page != "video":  # there the bars slide in and out
+            self.pages.set_margin_top(self.view.get_top_bar_height())
+            self.pages.set_margin_bottom(self.view.get_bottom_bar_height())
+        return GLib.SOURCE_REMOVE
+
+    def _show_tone(self):
+        """Orange for videos, violet for music; what plays decides."""
+        videos = self.library.tabs.get_visible_child_name() == "videos"
+        if self.mode == "video" or (self.mode == "empty" and videos):
+            self.add_css_class("warm")
+        else:
+            self.remove_css_class("warm")
+
+    # The bars around the cover
+
+    def _move_bars_soon(self):
+        if not self._bars_timer:
+            self._bars_timer = GLib.timeout_add(BARS_EVERY, self._move_bars)
+
+    def _move_bars(self):
+        seen = self.page == "music" and not self.mini and not self.is_suspended()
+        playing = seen and self.engine.playing and animations_enabled()
+        levels = self._spectrum.levels(self.engine.values["time-pos"]) if playing else None
+        if seen and (self.cover_frame.move(levels) or playing):
+            return GLib.SOURCE_CONTINUE
+        self._bars_timer = 0
+        return GLib.SOURCE_REMOVE
 
     def toggle_library(self):
         if self.mode == "empty":
@@ -865,11 +971,11 @@ class PlayerWindow(Adw.ApplicationWindow):
             self.fullscreen_button,
         ):
             widget.set_visible(not mini)
-        size = MINI_COVER_SIZE if mini else COVER_SIZE
-        self.cover.set_size_request(size, size)
-        self.cover_clamp.set_maximum_size(size)
-        self.cover_icon.set_pixel_size(size // 2)
-        self.cover_stack.set_margin_bottom(0 if mini else 16)
+        self._fit_cover()
+        self.cover_frame.shown = not mini
+        self.cover_frame.set_margin_bottom(0 if mini else 20)
+        self._show_title()
+        self._move_bars_soon()
         self.music_box.set_orientation(
             Gtk.Orientation.HORIZONTAL if mini else Gtk.Orientation.VERTICAL
         )
@@ -882,6 +988,22 @@ class PlayerWindow(Adw.ApplicationWindow):
         else:
             self.set_size_request(420, 500)
             self._resize(tuple(self._size_before_mini))
+
+    def _watch_height(self, *_):
+        # The surface changes before the window does, so wait until it has.
+        self.get_surface().connect(
+            "notify::height", lambda *_: GLib.idle_add(self._fit_cover)
+        )
+
+    def _fit_cover(self):
+        room = self.get_height() - AROUND_COVER
+        size = min(LARGEST_COVER, max(SMALLEST_COVER, room))
+        if self.mini:
+            size = MINI_COVER_SIZE
+        self.cover.set_size_request(size, size)
+        self.cover_clamp.set_maximum_size(size)
+        self.cover_icon.set_pixel_size(size // 2)
+        return GLib.SOURCE_REMOVE
 
     def _fit_mini(self):
         if self.mode == "video":
@@ -925,11 +1047,14 @@ class PlayerWindow(Adw.ApplicationWindow):
             child=self.preview_picture,
             maximum_size=PREVIEW_HEIGHT,
             orientation=Gtk.Orientation.VERTICAL,
+            overflow=Gtk.Overflow.HIDDEN,
+            css_classes=["picture"],
         )
-        self.preview_time = Gtk.Label(css_classes=["numeric", "caption"])
+        self.preview_time = Gtk.Label(
+            halign=Gtk.Align.CENTER, css_classes=["numeric", "moment"]
+        )
         self.preview = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=2,
             halign=Gtk.Align.START,
             valign=Gtk.Align.END,
             can_target=False,
@@ -955,6 +1080,10 @@ class PlayerWindow(Adw.ApplicationWindow):
         path = self.playlist.current
         pictured = self.mode == "video" and not files.is_stream(path)
         self.preview_clamp.set_visible(pictured)
+        if pictured:
+            self.preview.add_css_class("pictured")
+        else:
+            self.preview.remove_css_class("pictured")
         self.preview.set_visible(True)
         if pictured:
             step = duration / PREVIEW_STEPS
@@ -971,9 +1100,8 @@ class PlayerWindow(Adw.ApplicationWindow):
         self.preview.set_margin_start(
             int(min(max(6, left), max(6, self.view.get_width() - width - 6)))
         )
-        # Over a video the stage continues behind the controls.
-        covered = self.controls.get_height() if self.page == "video" else 0
-        self.preview.set_margin_bottom(covered + 6)
+        # The stage continues behind the controls.
+        self.preview.set_margin_bottom(self.controls.get_height() + 6)
 
     def _on_preview(self, path, _seconds, texture):
         if self._preview_key is not None and self._preview_key[0] == path:
@@ -1137,6 +1265,12 @@ class PlayerWindow(Adw.ApplicationWindow):
         if self._hide_timer:
             GLib.source_remove(self._hide_timer)
             self._hide_timer = 0
+        if self._bars_timer:
+            GLib.source_remove(self._bars_timer)
+            self._bars_timer = 0
+        self._spectrum.close()
+        # GTK 4.18 can crash when a window closes while it keeps the screen awake.
+        self._keep_awake(False)
         self.media.close()
         self.library.close()
         self._previews.close()

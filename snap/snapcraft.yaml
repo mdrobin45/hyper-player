@@ -1,7 +1,7 @@
 name: hyper-player
 title: Hyper Player
 base: core24
-version: "1.0.0"
+version: "1.1.0"
 summary: Play your videos and music
 description: |
   An easy to use player for both videos and music.
@@ -75,6 +75,7 @@ parts:
       - python3-mutagen
     prime:
       - -data
+      - -art
       - -tests
       - -snap
       - -README.md

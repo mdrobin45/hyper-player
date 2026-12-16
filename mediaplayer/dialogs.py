@@ -28,10 +28,16 @@ SHORTCUTS = (
 RECENT_STREAMS = 5
 
 
-def _dialog(title, content, width, height=-1):
+def _dialog(title, content, width, height=-1, icon=None):
     # A preferences page scrolls, so it needs a height to be fully visible.
-    view = Adw.ToolbarView(content=content)
-    view.add_top_bar(Adw.HeaderBar())
+    view = Adw.ToolbarView(content=content, css_classes=["neon-dialog"])
+    header = Adw.HeaderBar()
+    if icon is not None:
+        heading = Gtk.Box(spacing=10)
+        heading.append(Gtk.Image(icon_name=icon, css_classes=["heading-icon"]))
+        heading.append(Gtk.Label(label=title, css_classes=["title-3"]))
+        header.set_title_widget(heading)
+    view.add_top_bar(header)
     return Adw.Dialog(
         title=title, child=view, content_width=width, content_height=height
     )
@@ -58,10 +64,13 @@ def show_equalizer(window):
         selected=names.index(equalizer.preset),
     )
     group = Adw.PreferencesGroup()
+    preset.add_css_class("preset")
     group.add(switch)
     group.add(preset)
 
-    sliders = Gtk.Box(homogeneous=True, height_request=220)
+    sliders = Gtk.Box(
+        homogeneous=True, spacing=6, height_request=250, css_classes=["bands"]
+    )
     scales = []
     for band, gain in zip(BANDS, equalizer.gains):
         name = f"{band // 1000}k" if band >= 1000 else str(band)
@@ -77,9 +86,9 @@ def show_equalizer(window):
         )
         scale.add_mark(0, Gtk.PositionType.LEFT, None)
         scale.update_property([Gtk.AccessibleProperty.LABEL], [f"{name} hertz"])
-        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         column.append(scale)
-        column.append(Gtk.Label(label=name, css_classes=["caption", "dim-label"]))
+        column.append(Gtk.Label(label=name, css_classes=["caption", "band-name"]))
         sliders.append(column)
         scales.append(scale)
 
@@ -145,7 +154,7 @@ def show_equalizer(window):
     )
     box.append(group)
     box.append(sliders)
-    dialog = _dialog("Equalizer", box, 480)
+    dialog = _dialog("Equalizer", box, 540, icon="equalizer-symbolic")
     dialog.connect("closed", on_closed)
     dialog.present(window)
 

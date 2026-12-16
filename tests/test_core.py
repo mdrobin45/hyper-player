@@ -264,5 +264,24 @@ class OldStoreTests(unittest.TestCase):
             store.close()
 
 
+class SpectrumTests(unittest.TestCase):
+    def test_bars_show_where_the_sound_is(self):
+        import math
+
+        import gi
+
+        gi.require_version("Gtk", "4.0")
+        gi.require_version("Adw", "1")
+        from mediaplayer.spectrum import BARS, RATE, SIZE, bars
+
+        def tone(hertz):
+            return [int(9000 * math.sin(2 * math.pi * hertz * i / RATE)) for i in range(SIZE)]
+
+        self.assertEqual(bars([0] * SIZE), [0] * BARS)
+        low, high = bars(tone(125)), bars(tone(5000))
+        self.assertLess(low.index(max(low)), BARS // 3)
+        self.assertGreater(high.index(max(high)), BARS * 2 // 3)
+
+
 if __name__ == "__main__":
     unittest.main()

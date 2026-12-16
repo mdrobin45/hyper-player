@@ -41,7 +41,7 @@ snapcraft pack
 ```
 
 ```bash
-sudo snap install --dangerous ./hyper-player_1.0.0_amd64.snap
+sudo snap install --dangerous ./hyper-player_1.1.0_amd64.snap
 ```
 
 To play files from USB drives, the Snap needs one extra permission:
@@ -58,6 +58,9 @@ sudo snap connect hyper-player:removable-media
 | `mediaplayer/library_page.py` | The library screen |
 | `mediaplayer/library.py` | Scans folders, reads tags, groups albums and artists |
 | `mediaplayer/thumbnails.py` | Video thumbnails, covers and seek bar previews |
+| `mediaplayer/style.css` | Colors and looks |
+| `mediaplayer/images/` | Backgrounds, made from `art/` by `art/make_images.py` |
+| `mediaplayer/spectrum.py` | The bars around the album cover |
 | `mediaplayer/equalizer.py` | Equalizer presets and filter |
 | `mediaplayer/dialogs.py` | Equalizer, network stream, folder and shortcut windows |
 | `mediaplayer/engine.py` | Playback with libmpv, and drawing video inside GTK |

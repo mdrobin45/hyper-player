@@ -1,85 +1,503 @@
-.player-controls {
-  padding: 6px 12px 10px;
+/* Hyper Player's neon look. The window has the class "warm" while it is about
+   videos (orange) and not while it is about music (violet). */
+
+:root {
+  --neon: #c026ff;
+  --violet: #8b3dff;
+  --orange: #ff5a1f;
+  --accent-bg-color: #8b3dff;
+  --accent-fg-color: #ffffff;
+  --accent-color: #c79bff;
+  --window-bg-color: #140b33;
+  --window-fg-color: #ffffff;
+  --view-bg-color: #170d38;
+  --view-fg-color: #ffffff;
+  --headerbar-bg-color: #140b33;
+  --headerbar-fg-color: #ffffff;
+  --sidebar-bg-color: #1b0e3f;
+  --sidebar-fg-color: #ffffff;
+  --sidebar-backdrop-color: #1b0e3f;
+  --dialog-bg-color: #170c38;
+  --dialog-fg-color: #ffffff;
+  --popover-bg-color: #23124f;
+  --popover-fg-color: #ffffff;
+  --card-bg-color: rgba(120, 80, 220, 0.16);
+  --card-fg-color: #ffffff;
+  --card-shade-color: rgba(160, 110, 255, 0.22);
+  --play-from: #a33cff;
+  --play-to: #7a1fe0;
+  --play-glow: rgba(160, 50, 255, 0.65);
+  --line-from: #7a2bff;
+  --line-to: #b04bff;
 }
 
-.over-video {
-  color: white;
-  background: rgba(0, 0, 0, 0.6);
+window.warm {
+  --play-from: #ff9a1f;
+  --play-to: #ff2b6b;
+  --play-glow: rgba(255, 70, 110, 0.6);
+  --line-from: #ff8a1f;
+  --line-to: #ff4a2b;
 }
 
-.time {
-  font-size: 0.9em;
-  opacity: 0.85;
+window.player.csd {
+  outline: 1px solid rgba(192, 60, 255, 0.75);
+  outline-offset: -1px;
 }
 
-.play-button {
-  min-width: 44px;
-  min-height: 44px;
+window.player.csd:backdrop {
+  outline-color: rgba(150, 80, 230, 0.45);
+}
+
+window.player.fullscreen {
+  outline: none;
+}
+
+/* Backgrounds */
+
+.backdrop {
+  background-color: #140b33;
+  background-image: url("images/library.jpg");
+  background-size: cover;
+  background-position: center bottom;
+}
+
+.backdrop.music {
+  background-image: url("images/music.jpg");
 }
 
 .video-surface {
   background: black;
 }
 
-.music-page {
-  background: linear-gradient(160deg, #3b2a63 0%, #1d2540 55%, #14161f 100%);
+/* Top bar */
+
+windowcontrols > button > image {
+  background: rgba(130, 90, 230, 0.25);
 }
+
+windowcontrols > button:hover > image {
+  background: rgba(150, 100, 255, 0.45);
+}
+
+windowcontrols > button.close > image {
+  color: white;
+  background: #f0353f;
+}
+
+windowcontrols > button.close:hover > image {
+  background: #ff5560;
+}
+
+.player headerbar button.flat:checked {
+  background: rgba(130, 80, 240, 0.35);
+}
+
+.app-badge {
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 8px;
+  color: white;
+  background: linear-gradient(135deg, #b84bff, #6a1fe8);
+  box-shadow: 0 0 12px rgba(160, 60, 255, 0.5);
+}
+
+/* Controls */
+
+.player-controls {
+  padding: 6px 14px 12px;
+}
+
+.control-row {
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+}
+
+.player-controls .control-row button:not(.play-button) {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 12px;
+  -gtk-icon-size: 18px;
+}
+
+.player-controls button:checked {
+  color: #ecdcff;
+  background: rgba(130, 60, 250, 0.45);
+}
+
+.player-controls button.accent {
+  color: #d59bff;
+}
+
+headerbar.over-video {
+  color: white;
+  background: linear-gradient(to bottom, rgba(13, 9, 44, 0.9), rgba(13, 9, 44, 0.55));
+}
+
+.player-controls.over-video {
+  color: white;
+  background: linear-gradient(to top, rgba(16, 8, 42, 0.92), rgba(18, 9, 48, 0.75) 70%, rgba(18, 9, 48, 0));
+}
+
+.over-video .control-row {
+  background: rgba(48, 22, 100, 0.55);
+  border-color: rgba(170, 110, 255, 0.35);
+}
+
+.time {
+  font-size: 0.95em;
+  opacity: 0.9;
+}
+
+.play-button,
+.play-button:hover {
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+  color: white;
+  -gtk-icon-size: 22px;
+  background: linear-gradient(135deg, var(--play-from), var(--play-to));
+  box-shadow: 0 0 20px var(--play-glow), inset 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.play-button:hover {
+  filter: brightness(1.12);
+}
+
+.play-button:active {
+  filter: brightness(0.9);
+}
+
+.player scale > trough {
+  background: rgba(170, 130, 255, 0.28);
+}
+
+.player scale > trough > highlight {
+  background: linear-gradient(to right, var(--line-from), var(--line-to));
+}
+
+.player scale > trough > slider {
+  background: white;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 12px var(--play-glow);
+}
+
+.player scale:disabled > trough > slider {
+  background: #9a86c4;
+  box-shadow: none;
+}
+
+.seek-preview .picture {
+  border: 1.5px solid #d23cff;
+  border-radius: 14px;
+  background: black;
+  box-shadow: 0 0 18px rgba(192, 38, 255, 0.5);
+}
+
+.seek-preview .moment {
+  padding: 3px 14px;
+  border: 1px solid #a03cf0;
+  border-radius: 99px;
+  color: white;
+  background: #170b38;
+}
+
+.seek-preview.pictured .moment {
+  margin-top: -16px;
+}
+
+/* Music */
 
 .cover {
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 200, 255, 0.75);
+  border-radius: 26px;
+  background: linear-gradient(150deg, #5b24b8, #2a1166);
+  box-shadow: 0 0 34px rgba(190, 60, 255, 0.6), 0 18px 50px rgba(0, 0, 0, 0.5);
 }
 
-.current-item {
-  background: alpha(@accent_bg_color, 0.3);
+.song {
+  font-size: 2em;
+  font-weight: 800;
 }
+
+.artist {
+  font-size: 1.15em;
+  color: rgba(235, 220, 255, 0.8);
+}
+
+.genre {
+  padding: 5px 16px;
+  border-radius: 99px;
+  background: rgba(110, 40, 210, 0.6);
+}
+
+/* Queue */
+
+.sidebar-pane {
+  background: linear-gradient(to bottom, #1a0d3d, #250f55 60%, #3a1166);
+  border-left: 1px solid rgba(190, 80, 255, 0.45);
+}
+
+.queue-header {
+  padding: 2px 12px 10px 16px;
+}
+
+.queue-title {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.queue-header button {
+  border-radius: 99px;
+}
+
+.queue-header .add {
+  background: rgba(130, 70, 240, 0.35);
+}
+
+.queue {
+  padding: 0 10px 10px;
+  background: none;
+}
+
+.queue > row {
+  margin: 2px 0;
+  padding: 6px 4px 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.queue > row:hover {
+  background: rgba(150, 100, 255, 0.14);
+}
+
+.queue .tile {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 9px;
+  background: rgba(170, 140, 240, 0.2);
+}
+
+.queue > row.current-item {
+  font-weight: 700;
+  border-color: #b23cff;
+  background: linear-gradient(to right, rgba(140, 50, 240, 0.75), rgba(70, 20, 150, 0.6));
+  box-shadow: 0 0 14px rgba(170, 50, 255, 0.45);
+}
+
+.queue > row.current-item .tile {
+  background: linear-gradient(135deg, #d07bff, #9a3cff);
+}
+
+.queue .playing {
+  color: #c77bff;
+}
+
+/* Library */
 
 .library-tools {
-  padding: 8px 12px;
+  padding: 10px 14px;
+}
+
+stackswitcher.tabs {
+  padding: 3px;
+  border: 1px solid rgba(150, 110, 255, 0.28);
+  border-radius: 14px;
+  background: rgba(70, 45, 140, 0.35);
+}
+
+stackswitcher.tabs > button {
+  min-width: 0;
+  min-height: 30px;
+  margin: 0;
+  padding: 2px 18px;
+  border-radius: 11px;
+  font-weight: 700;
+  background: none;
+  box-shadow: none;
+}
+
+stackswitcher.tabs > button:hover {
+  background: rgba(150, 100, 255, 0.2);
+}
+
+stackswitcher.tabs > button:checked {
+  color: white;
+  background: linear-gradient(135deg, #a03cff, #6a2bff);
+  box-shadow: 0 0 14px rgba(140, 60, 255, 0.55);
+}
+
+.library-search {
+  min-height: 36px;
+  border: 1px solid rgba(150, 110, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(60, 38, 125, 0.4);
+}
+
+.section-title {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.section-icon {
+  color: #c77bff;
 }
 
 .library-grid,
 .library-list {
   background: none;
-  padding: 6px;
+  padding: 8px;
 }
 
 .library-grid > child {
   padding: 8px;
-  border-radius: 12px;
+  border-radius: 18px;
+}
+
+.library-grid > child:hover,
+.library-list > row:hover {
+  background: rgba(150, 90, 255, 0.16);
+}
+
+/* Keeps the text clear where the background is bright. */
+.library-list {
+  background: rgba(18, 9, 46, 0.5);
 }
 
 .library-list > row {
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
+}
+
+.card-item .title {
+  margin-top: 4px;
+  font-weight: 700;
 }
 
 .thumbnail {
-  border-radius: 10px;
-  background: alpha(currentColor, 0.08);
+  border: 1px solid rgba(180, 100, 255, 0.5);
+  border-radius: 14px;
+  background: rgba(110, 70, 210, 0.25);
 }
 
-.seek-preview {
-  padding: 4px;
-  border-radius: 10px;
+.library-grid > child:hover .thumbnail {
+  border-color: #d27bff;
+  box-shadow: 0 0 16px rgba(180, 60, 255, 0.55);
+}
+
+.unfinished {
+  border: 1px solid rgba(160, 100, 255, 0.35);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(75, 40, 140, 0.6), rgba(45, 22, 95, 0.6));
+  box-shadow: none;
+}
+
+.unfinished > button {
+  border-radius: 15px;
+}
+
+.unfinished progressbar > trough,
+.unfinished progressbar > trough > progress {
+  min-height: 6px;
+  border-radius: 6px;
+}
+
+.unfinished progressbar > trough {
+  background: rgba(190, 160, 255, 0.25);
+}
+
+.unfinished progressbar > trough > progress {
+  background: linear-gradient(to right, #ff8a1f, #ff4a2b);
+}
+
+.player button.suggested-action:not(.play-button) {
+  background: linear-gradient(135deg, #a03cff, #6a2bff);
+  box-shadow: 0 0 14px rgba(140, 60, 255, 0.45);
+}
+
+/* Smaller windows */
+
+.neon-dialog {
+  background: linear-gradient(160deg, #1b0e45, #150a32 55%, #2c0f45);
+}
+
+floating-sheet > sheet {
+  box-shadow: 0 0 0 1px rgba(192, 60, 255, 0.7), 0 0 40px rgba(150, 40, 240, 0.45);
+}
+
+toast {
   color: white;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(58, 26, 120, 0.97);
+  box-shadow: 0 0 0 1px rgba(192, 90, 255, 0.5), 0 4px 18px rgba(0, 0, 0, 0.4);
 }
 
-.mini .music-page .title-1 {
+.neon-dialog .heading-icon {
+  color: #d23cff;
+  -gtk-icon-size: 20px;
+}
+
+.neon-dialog switch:checked {
+  background: linear-gradient(to right, #ff8a1f, #ff4a1f);
+}
+
+.bands {
+  padding: 4px 0;
+}
+
+.bands scale > trough > highlight {
+  background: linear-gradient(to top, #ffb01f, #ff5a6b 50%, #f01fe8);
+  box-shadow: 0 0 12px rgba(255, 60, 140, 0.45);
+}
+
+.bands scale > trough > slider {
+  box-shadow: 0 0 12px rgba(200, 50, 255, 0.8);
+}
+
+/* The mark at 0 dB would turn the round slider into a drop. */
+.bands scale.marks-before > trough > slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: -8px;
+  border-radius: 50%;
+  transform: none;
+}
+
+.preset box.header > box.suffixes,
+.preset .arrow {
+  color: #d9bcff;
+}
+
+.bands .band-name {
+  padding: 3px 0;
+  border: 1px solid rgba(150, 100, 255, 0.3);
+  border-radius: 99px;
+  background: rgba(30, 14, 66, 0.8);
+}
+
+/* Mini player */
+
+.mini .song {
   font-size: 1.1em;
 }
 
-.mini .music-page .title-4 {
+.mini .artist {
   font-size: 0.9em;
+}
+
+.mini .cover {
+  border-radius: 14px;
+  box-shadow: 0 0 16px rgba(190, 60, 255, 0.5);
 }
 
 .mini .player-controls {
   padding: 2px 8px 6px;
 }
 
-.library-tools stackswitcher > button {
-  min-width: 0;
-  padding: 4px 14px;
+.mini .control-row {
+  padding: 0 4px;
+}
+
+.mini .play-button {
+  min-width: 42px;
+  min-height: 42px;
 }

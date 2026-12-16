@@ -114,6 +114,7 @@ class LibraryPage(Adw.Bin):
         self._albums = []
         self._artists = {}
         self.titles = {}
+        self.lengths = {}  # in seconds, by path
 
         self._stack = Gtk.Stack()
         self._stack.add_named(self._build_empty(), "empty")
@@ -144,7 +145,7 @@ class LibraryPage(Adw.Bin):
         )
 
     def _build_content(self):
-        self._pages = Gtk.Stack(vexpand=True)
+        self._pages = self.tabs = Gtk.Stack(vexpand=True)
         self._stores = {}
         self._pages.add_titled(self._build_videos(), "videos", "Videos")
         self._pages.add_titled(
@@ -158,7 +159,9 @@ class LibraryPage(Adw.Bin):
             self._song_list(self._stores["songs"], numbered=False), "songs", "Songs"
         )
 
-        self.search = Gtk.SearchEntry(placeholder_text="Search", width_request=200)
+        self.search = Gtk.SearchEntry(
+            placeholder_text="Search", width_request=240, css_classes=["library-search"]
+        )
         self.search.connect("search-changed", lambda *_: self._fill())
         self.search.connect("stop-search", self._on_stop_search)
         self._spinner = Gtk.Spinner(tooltip_text="Looking for new files")
@@ -169,7 +172,8 @@ class LibraryPage(Adw.Bin):
         tools = Adw.WrapBox(
             css_classes=["library-tools"], child_spacing=12, line_spacing=8, align=0.5
         )
-        for child in (Gtk.StackSwitcher(stack=self._pages), self.search, self._spinner):
+        tabs = Gtk.StackSwitcher(stack=self._pages, css_classes=["tabs"])
+        for child in (tabs, self.search, self._spinner):
             tools.append(child)
         self._results = Gtk.Stack()
         self._results.add_named(self._pages, "pages")
@@ -183,9 +187,16 @@ class LibraryPage(Adw.Bin):
         return self._navigation
 
     def _build_videos(self):
-        self._continue_row = Gtk.Box(spacing=10, margin_start=12, margin_end=12)
+        self._continue_row = Gtk.Box(
+            spacing=14, margin_start=16, margin_end=16, margin_top=2, margin_bottom=8
+        )
         self._continue = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self._continue.append(text("Continue Watching", "heading", margin_start=14))
+        heading = Gtk.Box(spacing=8, margin_start=16)
+        heading.append(
+            Gtk.Image(icon_name="media-playback-start-symbolic", css_classes=["section-icon"])
+        )
+        heading.append(text("Continue Watching", "section-title"))
+        self._continue.append(heading)
         self._continue.append(
             Gtk.ScrolledWindow(
                 child=self._continue_row,
@@ -215,7 +226,7 @@ class LibraryPage(Adw.Bin):
                 orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=["card-item"]
             )
             card.picture = Thumbnail(width, height, icon)
-            card.title = text("", "heading", max_width_chars=1)
+            card.title = text("", "title", max_width_chars=1)
             card.subtitle = text("", "dim-label", "caption", max_width_chars=1)
             for child in (card.picture, card.title, card.subtitle):
                 card.append(child)
@@ -375,6 +386,7 @@ class LibraryPage(Adw.Bin):
         self._albums = library.albums(self._songs)
         self._artists = library.artists(self._songs)
         self.titles = {song.path: song.title for song in self._songs}
+        self.lengths = {m.path: m.duration for m in (*self._songs, *self._videos)}
         filled = bool(self._songs or self._videos)
         self._stack.set_visible_child_name("content" if filled else "empty")
         if filled and not self._videos:
@@ -480,7 +492,7 @@ class LibraryPage(Adw.Bin):
             self._store.forget_position(path)
             self.refresh_unfinished()
 
-        card = Gtk.Box(css_classes=["card"])
+        card = Gtk.Box(css_classes=["unfinished"])
         card.append(button)
         card.append(
             icon_button("window-close-symbolic", "Remove from Continue Watching", forget)

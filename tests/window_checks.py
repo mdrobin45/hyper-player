@@ -103,6 +103,10 @@ def first_start(window):
     check("song plays", window.page == "music" and player.playing, window.page)
     check("song title", window.track_title == "Blue 1", window.track_title)
     check("cover next to the song", window.cover_path is not None)
+    check("bars follow the sound", max(window.cover_frame._levels) > 0.3)
+    check("violet for music", not window.has_css_class("warm"))
+    row = window.queue.get_row_at_index(1)
+    check("queue lengths", row.length.get_label() == "0:40", row.length.get_label())
     check("queue", len(queue) == 3 and window.split.get_show_sidebar(), len(queue))
     window.next()
     yield 1000
@@ -149,6 +153,7 @@ def first_start(window):
     window.play_video(VIDEO)
     yield 1500
     check("video plays", window.page == "video" and player.playing, window.page)
+    check("orange for videos", window.has_css_class("warm"))
     track = window.seek.get_range_rect()
     window._show_preview(track.x + track.width / 2)
     yield 1200
