@@ -44,9 +44,10 @@ apps:
       - app-id
 
 slots:
+  # Allows org.mpris.MediaPlayer2.<Snap name>. Writing the name here, even the
+  # same one, makes the store ask for a manual review.
   mpris:
     interface: mpris
-    name: hyper-player
   # Lets the app register its ID; without this it refuses to start.
   app-id:
     interface: dbus
