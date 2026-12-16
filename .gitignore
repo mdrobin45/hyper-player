@@ -1,0 +1,6 @@
+__pycache__/
+*.snap
+/parts/
+/prime/
+/stage/
+/window-test-files/

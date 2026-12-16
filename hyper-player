@@ -1,0 +1,12 @@
+#!/bin/sh
+# Starts the player from this folder, or from inside the Snap.
+here=$(dirname "$(readlink -f "$0")")
+export PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}"
+if [ -n "$SNAP" ]; then
+    # The video engine needs these, and the runtime keeps them in subfolders.
+    for folder in "$SNAP"/gnome-platform/usr/lib/*/blas "$SNAP"/gnome-platform/usr/lib/*/lapack; do
+        LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$folder"
+    done
+    export LD_LIBRARY_PATH
+fi
+exec python3 -m mediaplayer "$@"

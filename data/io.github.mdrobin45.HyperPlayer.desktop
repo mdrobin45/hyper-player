@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hyper Player
+GenericName=Media Player
+Comment=Play your videos and music
+Exec=hyper-player %U
+Icon=io.github.mdrobin45.HyperPlayer
+Terminal=false
+Categories=AudioVideo;Audio;Video;Player;GTK;
+Keywords=video;music;movie;audio;player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;audio/mpeg;audio/flac;audio/ogg;audio/mp4;audio/x-wav;audio/aac;audio/opus;

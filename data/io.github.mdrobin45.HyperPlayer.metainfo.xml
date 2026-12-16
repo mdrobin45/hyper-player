@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mdrobin45.HyperPlayer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Hyper Player</name>
+  <summary>Play your videos and music</summary>
+  <description>
+    <p>An easy to use player for both videos and music.</p>
+    <ul>
+      <li>A library of your videos, albums, artists and songs, with search</li>
+      <li>Continue watching from where you stopped</li>
+      <li>Preview pictures on the seek bar, subtitles and audio tracks</li>
+      <li>A ten-band equalizer with presets</li>
+      <li>Internet radio and other network streams</li>
+      <li>A mini player, media keys and desktop media controls</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.mdrobin45.HyperPlayer.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+</component>

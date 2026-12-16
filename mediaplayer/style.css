@@ -1,0 +1,85 @@
+.player-controls {
+  padding: 6px 12px 10px;
+}
+
+.over-video {
+  color: white;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.time {
+  font-size: 0.9em;
+  opacity: 0.85;
+}
+
+.play-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.video-surface {
+  background: black;
+}
+
+.music-page {
+  background: linear-gradient(160deg, #3b2a63 0%, #1d2540 55%, #14161f 100%);
+}
+
+.cover {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.current-item {
+  background: alpha(@accent_bg_color, 0.3);
+}
+
+.library-tools {
+  padding: 8px 12px;
+}
+
+.library-grid,
+.library-list {
+  background: none;
+  padding: 6px;
+}
+
+.library-grid > child {
+  padding: 8px;
+  border-radius: 12px;
+}
+
+.library-list > row {
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.thumbnail {
+  border-radius: 10px;
+  background: alpha(currentColor, 0.08);
+}
+
+.seek-preview {
+  padding: 4px;
+  border-radius: 10px;
+  color: white;
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.mini .music-page .title-1 {
+  font-size: 1.1em;
+}
+
+.mini .music-page .title-4 {
+  font-size: 0.9em;
+}
+
+.mini .player-controls {
+  padding: 2px 8px 6px;
+}
+
+.library-tools stackswitcher > button {
+  min-width: 0;
+  padding: 4px 14px;
+}

@@ -1,0 +1,84 @@
+name: hyper-player
+base: core24
+version: "0.3.0"
+summary: Play your videos and music
+description: |
+  An easy to use player for both videos and music.
+
+  - A library of your videos, albums, artists and songs, with search
+  - Continue watching from where you stopped
+  - Preview pictures on the seek bar, subtitles and audio tracks
+  - A ten-band equalizer with presets
+  - Internet radio and other network streams
+  - A mini player, media keys and desktop media controls
+icon: data/io.github.mdrobin45.HyperPlayer.svg
+license: GPL-3.0-only
+grade: devel
+confinement: strict
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  hyper-player:
+    command: app/hyper-player
+    extensions: [gnome]
+    desktop: share/applications/io.github.mdrobin45.HyperPlayer.desktop
+    common-id: io.github.mdrobin45.HyperPlayer
+    environment:
+      # python3-mpv comes from this Snap, GTK's bindings from the GNOME runtime.
+      PYTHONPATH: $SNAP/usr/lib/python3/dist-packages:$SNAP/gnome-platform/usr/lib/python3/dist-packages
+    plugs:
+      - audio-playback
+      - home
+      - network
+      - removable-media
+      - screen-inhibit-control
+    slots:
+      - mpris
+      - app-id
+
+slots:
+  mpris:
+    interface: mpris
+    name: hyper-player
+  # Lets the app register its ID; without this it refuses to start.
+  app-id:
+    interface: dbus
+    bus: session
+    name: io.github.mdrobin45.HyperPlayer
+
+parts:
+  player:
+    plugin: dump
+    source: .
+    override-build: |
+      craftctl default
+      # Snaps can only use icons from inside the package.
+      sed -i 's|^Icon=.*|Icon=${SNAP}/share/icons/hicolor/scalable/apps/io.github.mdrobin45.HyperPlayer.svg|' \
+        "$CRAFT_PART_INSTALL"/data/*.desktop
+    organize:
+      mediaplayer: app/mediaplayer
+      hyper-player: app/hyper-player
+      data/io.github.mdrobin45.HyperPlayer.desktop: share/applications/io.github.mdrobin45.HyperPlayer.desktop
+      data/io.github.mdrobin45.HyperPlayer.metainfo.xml: share/metainfo/io.github.mdrobin45.HyperPlayer.metainfo.xml
+      data/io.github.mdrobin45.HyperPlayer.svg: share/icons/hicolor/scalable/apps/io.github.mdrobin45.HyperPlayer.svg
+    stage-packages:
+      - libmpv2
+      - python3-mpv
+      - python3-mutagen
+    prime:
+      - -data
+      - -tests
+      - -snap
+      - -README.md
+
+  # Use the GNOME runtime's libraries instead of older copies of the same ones.
+  remove-duplicates:
+    after: [player]
+    plugin: nil
+    build-snaps: [gnome-46-2404]
+    override-prime: |
+      cd /snap/gnome-46-2404/current
+      find usr/lib -name '*.so*' ! -type d -exec sh -c \
+        'for file; do rm -f "$CRAFT_PRIME/$file"; done' sh {} +
